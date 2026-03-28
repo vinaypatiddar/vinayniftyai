@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>NIFTY PRO — Option Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600;700&family=Barlow+Condensed:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════
+     AUTH MODAL (Login / Signup / Activate)
+══════════════════════════════════════════ -->
+<div class="modal-overlay show" id="authModal">
+  <div class="auth-shell">
+
+    <!-- ── SCREEN: LOGIN / SIGNUP ── -->
+    <div id="screenAuth" class="auth-card">
+      <div class="auth-logo">NIFTY PRO</div>
+      <div class="auth-tagline">Option Intelligence Platform</div>
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="tabLogin" onclick="switchAuthTab('login')">Login</button>
+        <button class="auth-tab" id="tabSignup" onclick="switchAuthTab('signup')">Sign Up</button>
+      </div>
+
+      <!-- Login Form -->
+      <div id="loginForm">
+        <input class="auth-input" id="loginEmail" type="email" placeholder="Email address"/>
+        <input class="auth-input" id="loginPass" type="password" placeholder="Password" onkeydown="if(event.key==='Enter')userLogin()"/>
+        <div class="auth-err" id="loginErr"></div>
+        <button class="auth-btn auth-btn-primary" onclick="userLogin()">🔑 LOGIN</button>
+        <div class="auth-link">Forgot password? <span onclick="alert('Contact admin to reset.')">Reset here</span></div>
+      </div>
+
+      <!-- Signup Form -->
+      <div id="signupForm" style="display:none">
+        <input class="auth-input" id="signName" placeholder="Full name"/>
+        <input class="auth-input" id="signEmail" type="email" placeholder="Email address"/>
+        <input class="auth-input" id="signPhone" placeholder="Phone / WhatsApp (optional)"/>
+        <input class="auth-input" id="signPass" type="password" placeholder="Create password (min 6 chars)"/>
+        <input class="auth-input" id="signPass2" type="password" placeholder="Confirm password" onkeydown="if(event.key==='Enter')userSignup()"/>
+        <div class="auth-err" id="signupErr"></div>
+        <div class="auth-ok" id="signupOk"></div>
+        <button class="auth-btn auth-btn-green" onclick="userSignup()">🚀 CREATE ACCOUNT</button>
+      </div>
+
+      <div class="auth-divider">or</div>
+      <button class="demo-btn" onclick="enterDemo()">Continue in Demo Mode (limited features)</button>
+      <span class="admin-hint" onclick="showAdminLogin()">●</span>
+    </div>
+
+    <!-- ── SCREEN: CHOOSE PLAN & PAY ── -->
+    <div id="screenPay" class="pay-card" style="display:none">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
+        <div>
+          <div class="pay-title">💳 Purchase License</div>
+          <div class="pay-sub">Select a plan and complete payment</div>
+        </div>
+        <div style="margin-left:auto;font-size:10px;color:var(--muted2)" id="payUserName"></div>
+      </div>
+      <div class="plan-grid" id="planGrid">
+        <div class="plan-chip" onclick="selectPlan(this,30,199)"><div class="pc-dur">1 Month</div><div class="pc-price">₹199</div><div class="pc-note">30 days</div></div>
+        <div class="plan-chip" onclick="selectPlan(this,90,499)"><div class="pc-dur">3 Months</div><div class="pc-price">₹499</div><div class="pc-note">Save 16%</div></div>
+        <div class="plan-chip selected" onclick="selectPlan(this,180,799)"><div class="pc-dur">6 Months</div><div class="pc-price">₹799</div><div class="pc-note">Best value</div></div>
+        <div class="plan-chip" onclick="selectPlan(this,365,1299)"><div class="pc-dur">1 Year</div><div class="pc-price">₹1299</div><div class="pc-note">Save 45%</div></div>
+        <div class="plan-chip" onclick="selectPlan(this,9999,2499)"><div class="pc-dur">Lifetime</div><div class="pc-price">₹2499</div><div class="pc-note">One time</div></div>
+      </div>
+
+      <!-- UPI / QR Payment -->
+      <div class="pay-upi-box">
+        <div class="pay-upi-box" style="all:unset;display:flex;gap:16px;align-items:center;flex-wrap:wrap;width:100%">
+          <div class="pay-upi-box" style="all:unset">
+            <div style="width:120px;height:120px;background:#fff;border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden">
+              <canvas id="qrCanvas" width="110" height="110"></canvas>
+            </div>
+          </div>
+          <div class="upi-details">
+            <div class="ud-lbl">UPI ID — Tap to copy</div>
+            <div class="ud-id" id="dispUpiId" onclick="copyUPI()">
+              <span id="upiIdText">loading...</span>
+              <span style="font-size:10px;opacity:.6">📋</span>
+            </div>
+            <div class="ud-name" id="dispUpiName">—</div>
+            <div class="ud-bank" id="dispUpiBank">—</div>
+            <div class="ud-amount" id="payAmountDisp">₹799</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pay-steps">
+        <b style="color:var(--cyan)">How to pay:</b><br>
+        <span>1. Open any UPI app (GPay / PhonePe / Paytm / BHIM)</span><br>
+        <span>2. Scan the QR or pay to the UPI ID above</span><br>
+        <span>3. Enter the exact amount shown</span><br>
+        <span>4. Copy the <b>Transaction / UTR number</b> from your app</span><br>
+        <span>5. Paste it below and submit — your key will be sent after admin approval</span>
+      </div>
+
+      <div class="pay-ref-row">
+        <input class="auth-input adm-in" id="utrInput" placeholder="Paste UPI Transaction / UTR number here…" style="margin-bottom:0;flex:1"/>
+      </div>
+      <div class="auth-err" id="payErr"></div>
+      <div class="auth-ok" id="payOk"></div>
+      <button class="pay-submit-btn" onclick="submitPayment()">✅ SUBMIT PAYMENT PROOF</button>
+      <button class="pay-back" onclick="showScreen('screenAuth')">← Back to Login</button>
+    </div>
+
+    <!-- ── SCREEN: PENDING APPROVAL ── -->
+    <div id="screenPending" class="auth-card" style="display:none;text-align:center">
+      <div class="auth-logo" style="margin-bottom:6px">⏳</div>
+      <div style="font-family:var(--head);font-size:18px;font-weight:800;color:var(--amber);margin-bottom:8px;letter-spacing:1px">PAYMENT SUBMITTED</div>
+      <div class="pending-badge"><span style="animation:blink 1s infinite;display:inline-block">●</span> Awaiting Admin Approval</div>
+      <div style="font-size:11px;color:var(--muted2);line-height:1.8;margin-bottom:20px">
+        Your payment proof has been submitted.<br>
+        Admin will verify and send your license key<br>
+        via email/WhatsApp within a few hours.
+      </div>
+      <div style="background:rgba(255,255,255,.03);border:1px solid var(--border2);border-radius:8px;padding:12px;margin-bottom:16px;font-size:11px">
+        <div style="color:var(--muted2);margin-bottom:4px">Your submitted UTR</div>
+        <div id="pendingUTR" style="font-family:var(--mono);color:var(--cyan);font-size:13px;letter-spacing:1px">—</div>
+      </div>
+      <div class="auth-divider">Already have a key?</div>
+      <input class="key-field" id="actKeyIn" placeholder="XXXX-XXXX-XXXX-XXXX" maxlength="19" oninput="fmtKey(this)" onkeydown="if(event.key==='Enter')activateLicense()"/>
+      <div class="auth-err" id="actErr"></div>
+      <div class="auth-ok" id="actOk"></div>
+      <button class="auth-btn auth-btn-green" onclick="activateLicense()">⚡ ACTIVATE KEY</button>
+      <button class="demo-btn" onclick="enterDemo()">Continue in Demo Mode</button>
+    </div>
+
+    <!-- ── SCREEN: ACTIVATE KEY (logged in, no key) ── -->
+    <div id="screenActivate" class="auth-card" style="display:none;text-align:center">
+      <div class="auth-logo" style="margin-bottom:6px">🔐</div>
+      <div style="font-family:var(--head);font-size:16px;font-weight:800;color:var(--cyan);margin-bottom:6px;letter-spacing:1px">ENTER LICENSE KEY</div>
+      <div style="font-size:11px;color:var(--muted2);margin-bottom:18px">Enter the key you received after payment</div>
+      <input class="key-field" id="actKeyIn2" placeholder="XXXX-XXXX-XXXX-XXXX" maxlength="19" oninput="fmtKey(this)" onkeydown="if(event.key==='Enter')activateLicense2()"/>
+      <div class="auth-err" id="actErr2"></div>
+      <div class="auth-ok" id="actOk2"></div>
+      <button class="auth-btn auth-btn-green" style="margin-bottom:10px" onclick="activateLicense2()">⚡ ACTIVATE</button>
+      <button class="auth-btn auth-btn-primary" onclick="showScreen('screenPay')">💳 Buy a License</button>
+      <button class="demo-btn" onclick="enterDemo()">Continue in Demo Mode</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     ADMIN PANEL (full screen overlay)
+══════════════════════════════════════════ -->
+<div class="modal-overlay" id="adminModal">
+  <!-- Admin Login -->
+  <div id="admLoginScreen" class="auth-card" style="text-align:center">
+    <div class="auth-logo" style="margin-bottom:4px">🛡</div>
+    <div style="font-family:var(--head);font-size:16px;color:var(--amber);letter-spacing:2px;margin-bottom:20px">ADMIN LOGIN</div>
+    <input class="auth-input" id="admUser" placeholder="Admin username"/>
+    <input class="auth-input" id="admPass" type="password" placeholder="Admin password" onkeydown="if(event.key==='Enter')adminLogin()"/>
+    <div class="auth-err" id="admLoginErr"></div>
+    <button class="auth-btn auth-btn-primary" style="background:var(--amber);color:#000" onclick="adminLogin()">LOGIN</button>
+    <button class="demo-btn" style="margin-top:10px" onclick="closeAdminModal()">✕ Cancel</button>
+  </div>
+
+  <!-- Admin Dashboard -->
+  <div id="admDashScreen" class="adm-shell" style="display:none">
+    <div class="adm-topbar">
+      <div class="at-logo">NIFTY PRO</div>
+      <div class="at-badge">ADMIN</div>
+      <div class="adm-nav">
+        <button onclick="admTab('tabKeys')" id="navKeys" class="act">🗝 Keys</button>
+        <button onclick="admTab('tabUsers')" id="navUsers">👥 Users</button>
+        <button onclick="admTab('tabPayments')" id="navPayments">💰 Payments</button>
+        <button onclick="admTab('tabSettings')" id="navSettings">⚙️ Settings</button>
+        <button class="adm-exit" onclick="adminLogout()">✕ Exit</button>
+      </div>
+    </div>
+    <div class="adm-content">
+
+      <!-- STATS ROW -->
+      <div class="adm-stats-row">
+        <div class="adm-stat"><div class="as-val" id="stTotal" style="color:var(--cyan)">0</div><div class="as-lbl">Total Keys</div></div>
+        <div class="adm-stat"><div class="as-val" id="stActive" style="color:var(--green)">0</div><div class="as-lbl">Active</div></div>
+        <div class="adm-stat"><div class="as-val" id="stUsed" style="color:var(--amber)">0</div><div class="as-lbl">Used</div></div>
+        <div class="adm-stat"><div class="as-val" id="stExpired" style="color:var(--red)">0</div><div class="as-lbl">Expired</div></div>
+        <div class="adm-stat"><div class="as-val" id="stUsers" style="color:var(--blue2)">0</div><div class="as-lbl">Users</div></div>
+        <div class="adm-stat"><div class="as-val" id="stPending" style="color:var(--amber)">0</div><div class="as-lbl">Pending Pay</div></div>
+      </div>
+
+      <!-- TAB: KEYS -->
+      <div id="tabKeys">
+        <div class="adm-section-title">🗝 License Key Management</div>
+        <div class="adm-row">
+          <select class="adm-in" id="genPlan" style="flex:0 0 130px">
+            <option value="30">30 Days</option>
+            <option value="90">90 Days</option>
+            <option value="180">6 Months</option>
+            <option value="365">1 Year</option>
+            <option value="9999">Lifetime</option>
+          </select>
+          <input class="adm-in" id="genNote" placeholder="Customer name / order note" style="flex:1"/>
+          <input class="adm-in" id="genCount" type="number" min="1" max="50" value="1" style="flex:0 0 70px"/>
+          <button class="adm-btn adm-btn-gen" onclick="generateKeys()">+ GENERATE</button>
+        </div>
+        <div class="gen-output" id="genOutput"></div>
+        <div style="margin:12px 0 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <input class="adm-in" id="keySearch" placeholder="Search keys / notes…" oninput="renderAdminKeys()" style="flex:1;max-width:260px"/>
+          <select class="adm-in" id="keyFilter" onchange="renderAdminKeys()" style="flex:0 0 120px">
+            <option value="all">All Status</option>
+            <option value="active">Active</option>
+            <option value="used">Used</option>
+            <option value="expired">Expired</option>
+            <option value="revoked">Revoked</option>
+          </select>
+        </div>
+        <div style="overflow-x:auto;border:1px solid var(--border);border-radius:8px">
+          <table class="adm-table">
+            <thead><tr><th>KEY</th><th>STATUS</th><th>PLAN</th><th>CUSTOMER</th><th>CREATED</th><th>EXPIRES</th><th>USED ON</th><th>ACTION</th> </thead>
+            <tbody id="admKeysTbody"></tbody>
+           </table>
+        </div>
+      </div>
+
+      <!-- TAB: USERS -->
+      <div id="tabUsers" style="display:none">
+        <div class="adm-section-title">👥 Registered Users</div>
+        <div style="overflow-x:auto;border:1px solid var(--border);border-radius:8px">
+          <table class="adm-table">
+            <thead> <th>NAME</th><th>EMAIL</th><th>PHONE</th><th>REGISTERED</th><th>STATUS</th><th>LICENSE</th><th>ACTION</th> </thead>
+            <tbody id="admUsersTbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB: PAYMENTS -->
+      <div id="tabPayments" style="display:none">
+        <div class="adm-section-title">💰 Payment Requests</div>
+        <div style="overflow-x:auto;border:1px solid var(--border);border-radius:8px">
+          <table class="adm-table">
+            <thead> <th>USER</th><th>PLAN</th><th>AMOUNT</th><th>UTR / REF</th><th>DATE</th><th>STATUS</th><th>ACTION</th> </thead>
+            <tbody id="admPaysTbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB: SETTINGS -->
+      <div id="tabSettings" style="display:none">
+        <div class="adm-section-title">⚙️ Payment Details &amp; UPI Settings</div>
+        <div class="upi-edit-row">
+          <div style="font-size:10px;color:var(--muted2);letter-spacing:1px;text-transform:uppercase;width:100%;margin-bottom:4px">Admin UPI &amp; Payment Info</div>
+          <input class="adm-in" id="cfgUpiId" placeholder="UPI ID (e.g. yourname@upi)" style="flex:2"/>
+          <input class="adm-in" id="cfgUpiName" placeholder="Account holder name" style="flex:1.5"/>
+          <input class="adm-in" id="cfgUpiBank" placeholder="Bank / Description" style="flex:1.5"/>
+          <button class="adm-btn adm-btn-gen" onclick="saveUPISettings()">SAVE</button>
+        </div>
+        <div class="upi-edit-row" style="margin-top:8px">
+          <div style="font-size:10px;color:var(--muted2);letter-spacing:1px;text-transform:uppercase;width:100%;margin-bottom:4px">Plan Pricing (₹)</div>
+          <input class="adm-in" id="cfgP30" placeholder="30d price" style="flex:1"/>
+          <input class="adm-in" id="cfgP90" placeholder="90d price" style="flex:1"/>
+          <input class="adm-in" id="cfgP180" placeholder="180d price" style="flex:1"/>
+          <input class="adm-in" id="cfgP365" placeholder="365d price" style="flex:1"/>
+          <input class="adm-in" id="cfgPLife" placeholder="Lifetime price" style="flex:1"/>
+          <button class="adm-btn adm-btn-gen" onclick="savePriceSettings()">SAVE</button>
+        </div>
+        <div style="font-size:10px;color:var(--green);margin-top:8px" id="settingsSavedMsg"></div>
+        <!-- Admin password change -->
+        <div class="adm-section-title" style="margin-top:20px">🔐 Change Admin Password</div>
+        <div class="adm-row">
+          <input class="adm-in" id="newAdmPass" type="password" placeholder="New password" style="flex:1"/>
+          <input class="adm-in" id="newAdmPass2" type="password" placeholder="Confirm new password" style="flex:1"/>
+          <button class="adm-btn adm-btn-gen" onclick="changeAdminPass()">CHANGE</button>
+        </div>
+        <div style="font-size:10px;color:var(--green)" id="passChangeMsg"></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div class="page">
+<!-- HEADER -->
+<header class="hdr">
+  <div class="hdr-l">
+    <div class="logo">NIFTY PRO</div>
+    <div class="badge">OPTION INTELLIGENCE</div>
+    <div class="live-pill"><div class="dot"></div><span id="liveLabel">DEMO</span></div>
+  </div>
+  <div class="hdr-c">
+    <div class="spot-val" id="spotVal">24,756.00</div>
+    <div class="spot-chg up" id="spotChg">▲ +143.20 (+0.58%)</div>
+  </div>
+  <div class="hdr-r">
+    <div class="hs"><div class="lbl">VIX</div><div class="val" id="vixVal" style="color:var(--purple)">—</div></div>
+    <div class="hs"><div class="lbl">PCR</div><div class="val" id="pcrHdr" style="color:var(--cyan)">—</div></div>
+    <div class="hs"><div class="lbl">ATM IV</div><div class="val" id="atmIVHdr" style="color:var(--amber)">—</div></div>
+    <div id="hdrTime">--:--:--</div>
+  </div>
+</header>
+
+<!-- TOKEN BAR -->
+<div class="tok-bar">
+  <span class="tk-l">ACCESS TOKEN</span>
+  <input type="password" class="tk-in" id="tkIn" placeholder="Paste Upstox access_token — leave blank for demo mode…"/>
+  <button class="btn btn-go" id="connectBtn" onclick="connectLive()">⚡ CONNECT</button>
+  <div class="vsep"></div>
+  <span class="tk-l">EXPIRY</span>
+  <select class="tk-sel" id="expSel"><option value="">— connect first —</option></select>
+  <span class="tk-l">RANGE</span>
+  <select class="tk-sel" id="rngSel">
+    <option value="1500">±1500</option>
+    <option value="1000">±1000</option>
+    <option value="500">±500</option>
+  </select>
+  <div class="vsep"></div>
+  <button class="btn btn-ref" onclick="doFetch()">↻ REFRESH</button>
+  <button class="btn btn-auto" id="autoBtn" onclick="toggleAuto()">⏱ AUTO 5s</button>
+  <button class="btn btn-gh" onclick="loadDemo()" style="color:var(--amber);border-color:rgba(255,171,0,.3)">DEMO</button>
+</div>
+
+<!-- ACCOUNT BAR -->
+<div id="acctBar">
+  <div style="width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--green),var(--teal));display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:#000" id="acctAv">U</div>
+  <div><div style="font-family:var(--head);font-size:14px;font-weight:700;color:var(--green)" id="acctName">—</div><div style="font-size:10px;color:var(--muted2)" id="acctMeta">—</div></div>
+  <div style="margin-left:auto;background:rgba(0,230,118,.1);border:1px solid rgba(0,230,118,.3);padding:3px 10px;border-radius:20px;font-size:10px;color:var(--green)">✓ LIVE</div>
+</div>
+
+<!-- ═══ INTEL STRIP: OI Totals + PCR + VIX ═══ -->
+<div class="intel">
+  <div class="intel-card ic-ce">
+    <div class="ic-lbl">Total Call OI</div>
+    <div class="ic-val" id="totCeOI">—</div>
+    <div class="ic-sub" id="totCeVol">Vol: —</div>
+  </div>
+  <div class="intel-card ic-pe">
+    <div class="ic-lbl">Total Put OI</div>
+    <div class="ic-val" id="totPeOI">—</div>
+    <div class="ic-sub" id="totPeVol">Vol: —</div>
+  </div>
+  <div class="intel-card ic-diff">
+    <div class="ic-lbl">Put − Call OI %</div>
+    <div class="ic-val" id="oiDiffPct">—</div>
+    <div class="ic-sub" id="oiDiffNote">—</div>
+  </div>
+  <div class="intel-card ic-pcr">
+    <div class="ic-lbl">PCR (OI Ratio)</div>
+    <div class="ic-val" id="pcrBig">—</div>
+    <div class="ic-sub" id="pcrNote">Put/Call OI</div>
+  </div>
+  <div class="intel-card ic-vix">
+    <div class="ic-lbl">India VIX</div>
+    <div class="ic-val" id="vixBig">—</div>
+    <div class="ic-sub" id="vixNote">—</div>
+  </div>
+  <div class="intel-card ic-atm">
+    <div class="ic-lbl">ATM Strike</div>
+    <div class="ic-val" id="atmBig">—</div>
+    <div class="ic-sub" id="atmNote">Nearest strike</div>
+  </div>
+
+  <!-- PCR GAUGE -->
+  <div class="pcr-gauge-card">
+    <div class="ic-lbl">PCR Prediction Signal</div>
+    <div class="pcr-track"><div class="pcr-needle" id="pcrNeedle" style="left:50%"></div></div>
+    <div class="pcr-zones"><span style="color:var(--red)">BEAR &lt;0.7</span><span style="color:var(--amber)">NEUTRAL 0.7–1.2</span><span style="color:var(--green)">BULL &gt;1.2</span></div>
+    <div class="pcr-sig" id="pcrSig" style="color:var(--amber)">— AWAITING DATA —</div>
+    <div style="font-size:10px;color:var(--muted2);margin-top:2px" id="pcrSigDetail">Connect or load demo to compute signal</div>
+  </div>
+
+  <!-- VIX RANGE -->
+  <div class="vix-range-card">
+    <div class="ic-lbl">📐 Today's Expected Range (VIX Formula)</div>
+    <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+      <div><div style="font-size:9px;color:var(--muted2)">Daily Move ±</div><div style="font-family:var(--head);font-size:26px;font-weight:800;color:var(--purple)" id="vixMove">—</div></div>
+      <div class="vrl-row">
+        <div class="vrl low">🟢 Low: <span id="vixLow" style="font-family:var(--head);font-size:14px">—</span></div>
+        <div class="vrl mid">🟡 Spot: <span id="vixSpot" style="font-family:var(--head);font-size:14px">—</span></div>
+        <div class="vrl high">🔴 High: <span id="vixHigh" style="font-family:var(--head);font-size:14px">—</span></div>
+      </div>
+    </div>
+    <div class="vix-formula" id="vixFormula">Formula: (VIX / √252) × Spot = Daily Expected Move</div>
+  </div>
+</div>
+
+<!-- ═══ SUPPORT & RESISTANCE CHIPS ═══ -->
+<div class="sr-bar">
+  <div class="sr-chip sc-res2">
+    <div class="sc-lbl">🟠 Resistance 2</div>
+    <div class="sc-val" id="scRes2">—</div>
+    <div class="sc-oi" id="scRes2OI">OI: —</div>
+    <div class="sc-oi" id="scRes2Vol">Vol: —</div>
+    <div class="sc-oi" id="scRes2Chg">OI Chg: —</div>
+    <div class="sc-dist" style="color:var(--red)" id="scRes2Dist">— pts above</div>
+  </div>
+  <div class="sr-chip sc-res1">
+    <div class="sc-lbl">🔴 Resistance 1 (Key Wall)</div>
+    <div class="sc-val" id="scRes1">—</div>
+    <div class="sc-oi" id="scRes1OI">OI: —</div>
+    <div class="sc-oi" id="scRes1Vol">Vol: —</div>
+    <div class="sc-oi" id="scRes1Chg">OI Chg: —</div>
+    <div class="sc-dist" style="color:var(--red)" id="scRes1Dist">— pts above</div>
+  </div>
+  <div class="sr-chip sc-atm">
+    <div class="sc-lbl">⚡ ATM / Spot</div>
+    <div class="sc-val" id="scAtm">—</div>
+    <div class="sc-oi" id="scAtmNote">Current Level</div>
+    <div class="sc-dist" id="scTrend" style="color:var(--amber)">—</div>
+  </div>
+  <div class="sr-chip sc-sup1">
+    <div class="sc-lbl">🟢 Support 1 (Key Floor)</div>
+    <div class="sc-val" id="scSup1">—</div>
+    <div class="sc-oi" id="scSup1OI">OI: —</div>
+    <div class="sc-oi" id="scSup1Vol">Vol: —</div>
+    <div class="sc-oi" id="scSup1Chg">OI Chg: —</div>
+    <div class="sc-dist" style="color:var(--green)" id="scSup1Dist">— pts below</div>
+  </div>
+  <div class="sr-chip sc-sup2">
+    <div class="sc-lbl">🟡 Support 2</div>
+    <div class="sc-val" id="scSup2">—</div>
+    <div class="sc-oi" id="scSup2OI">OI: —</div>
+    <div class="sc-oi" id="scSup2Vol">Vol: —</div>
+    <div class="sc-oi" id="scSup2Chg">OI Chg: —</div>
+    <div class="sc-dist" style="color:var(--teal)" id="scSup2Dist">— pts below</div>
+  </div>
+</div>
+
+<!-- ═══ NEARBY S/R INTRADAY ZONE ═══ -->
+<div class="nsr-wrap">
+  <div class="nsr-title">📍 Nearest Intraday S/R Zones — Closest strikes to Spot <span>(OI-based price walls near current market)</span></div>
+  <div class="nsr-grid">
+    <!-- Resistance side (above spot) -->
+    <div class="nsr-col" id="nsrResCol">
+      <div class="nsr-chip near-res" id="nsrR1">
+        <div class="nc-strike" id="nsrR1Strike">—</div>
+        <div class="nc-dist" id="nsrR1Dist">— pts above · R-NEAR</div>
+        <div class="nc-oi" id="nsrR1OI" style="color:var(--red)">OI: —</div>
+        <div class="nc-vol" id="nsrR1Vol">Vol: —</div>
+        <div class="nc-bar"><div class="nc-bar-fill" id="nsrR1Bar" style="width:0%"></div></div>
+      </div>
+      <div class="nsr-chip far-res" id="nsrR2">
+        <div class="nc-strike" id="nsrR2Strike">—</div>
+        <div class="nc-dist" id="nsrR2Dist">— pts above · R-FAR</div>
+        <div class="nc-oi" id="nsrR2OI" style="color:#ff7043">OI: —</div>
+        <div class="nc-vol" id="nsrR2Vol">Vol: —</div>
+        <div class="nc-bar"><div class="nc-bar-fill" id="nsrR2Bar" style="width:0%"></div></div>
+      </div>
+    </div>
+    <!-- Spot center -->
+    <div class="nsr-spot-center">
+      <div class="ns-lbl">SPOT</div>
+      <div class="ns-spot" id="nsrSpot">—</div>
+      <div class="ns-zone" id="nsrZoneLabel" style="color:var(--amber)">—</div>
+    </div>
+    <!-- Support side (below spot) -->
+    <div class="nsr-col" id="nsrSupCol">
+      <div class="nsr-chip near-sup" id="nsrS1">
+        <div class="nc-strike" id="nsrS1Strike">—</div>
+        <div class="nc-dist" id="nsrS1Dist">— pts below · S-NEAR</div>
+        <div class="nc-oi" id="nsrS1OI" style="color:var(--green)">OI: —</div>
+        <div class="nc-vol" id="nsrS1Vol">Vol: —</div>
+        <div class="nc-bar"><div class="nc-bar-fill" id="nsrS1Bar" style="width:0%"></div></div>
+      </div>
+      <div class="nsr-chip far-sup" id="nsrS2">
+        <div class="nc-strike" id="nsrS2Strike">—</div>
+        <div class="nc-dist" id="nsrS2Dist">— pts below · S-FAR</div>
+        <div class="nc-oi" id="nsrS2OI" style="color:var(--teal)">OI: —</div>
+        <div class="nc-vol" id="nsrS2Vol">Vol: —</div>
+        <div class="nc-bar"><div class="nc-bar-fill" id="nsrS2Bar" style="width:0%"></div></div>
+      </div>
+    </div>
+  </div>
+  <!-- Zone position bar -->
+  <div class="nsr-zone-bar">
+    <span class="nzb-lbl">Zone Position</span>
+    <div class="nzb-track"><div class="nzb-dot" id="nsrZoneDot" style="left:50%"></div></div>
+    <span class="nzb-val" id="nsrZonePct">—</span>
+    <span style="color:var(--muted2);font-size:10px" id="nsrZoneNote">—</span>
+  </div>
+</div>
+
+<!-- ═══ VOLUME PUT-CALL DIFFERENCE & TREND ═══ -->
+<div class="vol-panel">
+  <div class="vol-card">
+    <div class="vc-lbl">📦 Call Volume</div>
+    <div class="vc-val" id="volCE" style="color:var(--blue2)">—</div>
+    <div class="vc-sub" id="volCETrend">Trend: —</div>
+  </div>
+  <div class="vol-card">
+    <div class="vc-lbl">📦 Put Volume</div>
+    <div class="vc-val" id="volPE" style="color:var(--red)">—</div>
+    <div class="vc-sub" id="volPETrend">Trend: —</div>
+  </div>
+  <div class="vol-card">
+    <div class="vc-lbl">⚖️ Vol Put−Call %</div>
+    <div class="vc-val" id="volDiffPct" style="color:var(--amber)">—</div>
+    <div class="vc-sub" id="volDiffNote">—</div>
+  </div>
+  <div class="vol-card">
+    <div class="vc-lbl">📊 Vol PCR (Put/Call)</div>
+    <div class="vc-val" id="volPCR" style="color:var(--cyan)">—</div>
+    <div class="vc-sub" id="volPCRNote">—</div>
+  </div>
+  <div class="vol-trend-card">
+    <div class="vc-lbl">📈 Volume Trend — Intraday Build-up (last snapshots)</div>
+    <div class="vol-trend-row">
+      <div class="vol-trend-item">
+        <div class="vti-lbl">CE Vol Trend</div>
+        <div class="vti-val" id="volCETrendBig" style="color:var(--blue2)">—</div>
+        <div class="vti-sub" id="volCETrendNote">—</div>
+        <div class="vol-sparkline" id="volCESparkline"></div>
+      </div>
+      <div class="vol-trend-item">
+        <div class="vti-lbl">PE Vol Trend</div>
+        <div class="vti-val" id="volPETrendBig" style="color:var(--red)">—</div>
+        <div class="vti-sub" id="volPETrendNote">—</div>
+        <div class="vol-sparkline" id="volPESparkline"></div>
+      </div>
+      <div class="vol-trend-item">
+        <div class="vti-lbl">Vol Bias Shift</div>
+        <div class="vti-val" id="volBiasBig" style="color:var(--amber)">—</div>
+        <div class="vti-sub" id="volBiasNote">—</div>
+        <div class="vol-sparkline" id="volPCRSparkline"></div>
+      </div>
+      <div class="vol-trend-item">
+        <div class="vti-lbl">Vol Surge Alert</div>
+        <div class="vti-val" id="volSurge" style="color:var(--purple)">—</div>
+        <div class="vti-sub" id="volSurgeNote">—</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ GREEK FEVER ═══ -->
+<div class="gf-wrap">
+  <div class="gf-header">
+    <div class="gf-title">🔥 Greek Fever</div>
+    <div class="gf-badge neutral" id="gfBadge">— NEUTRAL —</div>
+    <span style="font-size:10px;color:var(--muted2);margin-left:auto" id="gfSummary">Aggregate option greek sentiment</span>
+  </div>
+  <div class="gf-grid">
+    <!-- Main Fever Card -->
+    <div class="gf-main-card" id="gfMainCard">
+      <div>
+        <div class="gm-fever" id="gfFeverVal" style="color:var(--amber)">—</div>
+        <div style="font-size:9px;letter-spacing:2px;color:var(--muted2);text-transform:uppercase;margin-top:3px">Fever Signal</div>
+        <div class="gm-sub" id="gfMainNote">Load data to compute Greek Fever</div>
+      </div>
+      <div class="gm-scores">
+        <div class="gf-score-row">
+          <span class="gsr-lbl">DELTA</span>
+          <div class="gsr-bar"><div class="gsr-fill" id="gfDeltaBar" style="width:50%;background:var(--blue2)"></div></div>
+          <span class="gsr-val" id="gfDeltaScore" style="color:var(--blue2)">—</span>
+        </div>
+        <div class="gf-score-row">
+          <span class="gsr-lbl">GAMMA</span>
+          <div class="gsr-bar"><div class="gsr-fill" id="gfGammaBar" style="width:50%;background:var(--cyan)"></div></div>
+          <span class="gsr-val" id="gfGammaScore" style="color:var(--cyan)">—</span>
+        </div>
+        <div class="gf-score-row">
+          <span class="gsr-lbl">THETA</span>
+          <div class="gsr-bar"><div class="gsr-fill" id="gfThetaBar" style="width:50%;background:var(--amber)"></div></div>
+          <span class="gsr-val" id="gfThetaScore" style="color:var(--amber)">—</span>
+        </div>
+        <div class="gf-score-row">
+          <span class="gsr-lbl">VEGA</span>
+          <div class="gsr-bar"><div class="gsr-fill" id="gfVegaBar" style="width:50%;background:var(--purple)"></div></div>
+          <span class="gsr-val" id="gfVegaScore" style="color:var(--purple)">—</span>
+        </div>
+      </div>
+      <!-- SVG gauge -->
+      <svg class="gf-meter" viewBox="0 0 100 100" id="gfGaugeSvg">
+        <defs>
+          <linearGradient id="gfGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" style="stop-color:#ff1744"/>
+            <stop offset="50%" style="stop-color:#ffab00"/>
+            <stop offset="100%" style="stop-color:#00e676"/>
+          </linearGradient>
+        </defs>
+        <path d="M15 80 A40 40 0 0 1 85 80" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="10" stroke-linecap="round"/>
+        <path d="M15 80 A40 40 0 0 1 85 80" fill="none" stroke="url(#gfGrad)" stroke-width="10" stroke-linecap="round" opacity="0.5"/>
+        <line id="gfNeedle" x1="50" y1="80" x2="50" y2="45" stroke="#fff" stroke-width="2.5" stroke-linecap="round" transform-origin="50 80" style="transition:transform .8s cubic-bezier(.4,0,.2,1)"/>
+        <circle cx="50" cy="80" r="4" fill="#fff" opacity=".8"/>
+        <text id="gfGaugeText" x="50" y="72" text-anchor="middle" font-size="9" fill="rgba(255,255,255,.5)" font-family="Barlow Condensed">FEVER</text>
+      </svg>
+    </div>
+    <!-- Delta Card -->
+    <div class="gf-card neut" id="gfDeltaCard">
+      <div class="gc-lbl">Δ Delta Bias</div>
+      <div class="gc-greek">
+        <span id="gfCEDelta" style="color:var(--blue2)">CE: —</span>
+        <span id="gfPEDelta" style="color:var(--red)">PE: —</span>
+      </div>
+      <div style="font-size:10px;color:var(--muted2)" id="gfDeltaNote">Net delta direction</div>
+      <div class="gc-bar-wrap">
+        <div class="gc-bar-ce" id="gfDeltaCEBar" style="flex:1"></div>
+        <div class="gc-bar-pe" id="gfDeltaPEBar" style="flex:1"></div>
+      </div>
+    </div>
+    <!-- Gamma Card -->
+    <div class="gf-card neut" id="gfGammaCard">
+      <div class="gc-lbl">Γ Gamma Exposure</div>
+      <div class="gc-greek">
+        <span id="gfCEGamma" style="color:var(--blue2)">CE: —</span>
+        <span id="gfPEGamma" style="color:var(--red)">PE: —</span>
+      </div>
+      <div style="font-size:10px;color:var(--muted2)" id="gfGammaNote">Pin risk / acceleration</div>
+      <div class="gc-bar-wrap">
+        <div class="gc-bar-ce" id="gfGammaCEBar" style="flex:1"></div>
+        <div class="gc-bar-pe" id="gfGammaPEBar" style="flex:1"></div>
+      </div>
+    </div>
+    <!-- Theta Card -->
+    <div class="gf-card neut" id="gfThetaCard">
+      <div class="gc-lbl">Θ Theta Drain</div>
+      <div class="gc-greek">
+        <span id="gfCETheta" style="color:var(--blue2)">CE: —</span>
+        <span id="gfPETheta" style="color:var(--red)">PE: —</span>
+      </div>
+      <div style="font-size:10px;color:var(--muted2)" id="gfThetaNote">Time decay pressure</div>
+      <div class="gc-bar-wrap">
+        <div class="gc-bar-ce" id="gfThetaCEBar" style="flex:1"></div>
+        <div class="gc-bar-pe" id="gfThetaPEBar" style="flex:1"></div>
+      </div>
+    </div>
+    <!-- Vega Card -->
+    <div class="gf-card neut" id="gfVegaCard">
+      <div class="gc-lbl">ν Vega Sensitivity</div>
+      <div class="gc-greek">
+        <span id="gfCEVega" style="color:var(--blue2)">CE: —</span>
+        <span id="gfPEVega" style="color:var(--red)">PE: —</span>
+      </div>
+      <div style="font-size:10px;color:var(--muted2)" id="gfVegaNote">IV expansion risk</div>
+      <div class="gc-bar-wrap">
+        <div class="gc-bar-ce" id="gfVegaCEBar" style="flex:1"></div>
+        <div class="gc-bar-pe" id="gfVegaPEBar" style="flex:1"></div>
+      </div>
+    </div>
+    <!-- ATM Greek Snapshot -->
+    <div class="gf-card neut" id="gfAtmCard" style="grid-column:span 1">
+      <div class="gc-lbl">⚡ ATM Greek Snapshot</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:5px;font-size:10px">
+        <div><span style="color:var(--muted2)">CE Δ</span> <span id="gfAtmCEDelta" style="font-weight:700;color:var(--blue2)">—</span></div>
+        <div><span style="color:var(--muted2)">PE Δ</span> <span id="gfAtmPEDelta" style="font-weight:700;color:var(--red)">—</span></div>
+        <div><span style="color:var(--muted2)">CE Γ</span> <span id="gfAtmCEGamma" style="font-weight:700;color:var(--cyan)">—</span></div>
+        <div><span style="color:var(--muted2)">PE Γ</span> <span id="gfAtmPEGamma" style="font-weight:700;color:var(--cyan)">—</span></div>
+        <div><span style="color:var(--muted2)">CE Θ</span> <span id="gfAtmCETheta" style="font-weight:700;color:var(--amber)">—</span></div>
+        <div><span style="color:var(--muted2)">PE Θ</span> <span id="gfAtmPETheta" style="font-weight:700;color:var(--amber)">—</span></div>
+        <div><span style="color:var(--muted2)">CE ν</span> <span id="gfAtmCEVega" style="font-weight:700;color:var(--purple)">—</span></div>
+        <div><span style="color:var(--muted2)">PE ν</span> <span id="gfAtmPEVega" style="font-weight:700;color:var(--purple)">—</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ TREND REVERSAL STRIP ═══ -->
+<div class="rev-strip">
+  <div class="rev-title">⚡ REVERSAL RADAR</div>
+  <div class="rev-chip">
+    <div class="rc-lbl">Reversal Risk</div>
+    <div class="rc-val" id="revRisk">—</div>
+    <div class="rc-sub" id="revRiskNote">—</div>
+  </div>
+  <div class="rev-chip">
+    <div class="rc-lbl">OI Shift Signal</div>
+    <div class="rc-val" id="revOI">—</div>
+    <div class="rc-sub" id="revOINote">—</div>
+  </div>
+  <div class="rev-chip">
+    <div class="rc-lbl">PCR Trend</div>
+    <div class="rc-val" id="revPCR">—</div>
+    <div class="rc-sub" id="revPCRNote">—</div>
+  </div>
+  <div class="rev-chip">
+    <div class="rc-lbl">Nearest Wall</div>
+    <div class="rc-val" id="revWall">—</div>
+    <div class="rc-sub" id="revWallNote">—</div>
+  </div>
+  <div class="rev-chip">
+    <div class="rc-lbl">Prediction</div>
+    <div class="rc-val" id="revPred">—</div>
+    <div class="rc-sub" id="revPredNote">—</div>
+  </div>
+</div>
+
+<!-- ═══ OPTION CHAIN TABLE ═══ -->
+<div class="chain-wrap">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+    <div style="font-family:var(--head);font-size:14px;font-weight:800;letter-spacing:1px;color:var(--muted2);text-transform:uppercase">Option Chain — Full <span id="chainCount" style="color:var(--blue2)"></span></div>
+    <div style="font-size:10px;color:var(--muted2)">🔴 R = Resistance &nbsp;|&nbsp; 🟢 S = Support &nbsp;|&nbsp; OI% = % of max OI</div>
+  </div>
+  <div class="chain-scroll">
+    <table class="ct" id="chainTable">
+      <thead> <th class="th-ce" style="width:70px">CE OI</th><th class="th-ce" style="width:46px">OI%</th><th class="th-ce" style="width:50px">OI Δ%</th><th class="th-ce" style="width:56px">Vol</th><th class="th-ce" style="width:40px">IV%</th><th class="th-ce" style="width:60px">LTP</th><th class="th-sk" style="width:100px">STRIKE</th><th class="th-pe" style="width:60px">LTP</th><th class="th-pe" style="width:40px">IV%</th><th class="th-pe" style="width:56px">Vol</th><th class="th-pe" style="width:50px">OI Δ%</th><th class="th-pe" style="width:46px">OI%</th><th class="th-pe" style="width:70px">PE OI</th> </thead>
+      <tbody id="chainBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ═══ OI % HISTORY TABLE (time-wise) ═══ -->
+<div class="oih-wrap">
+  <div class="oih-title">📊 OI Snapshot History — Time-Wise with PCR Signal & S/R Details</div>
+  <div class="oih-scroll">
+    <table class="oiht">
+      <thead> <th>TIME</th><th>CALL OI</th><th>PUT OI</th><th>PUT−CALL OI %</th><th>PCR</th><th>VOL DIFF%</th><th>VOL PCR</th><th>PCR SIGNAL</th><th>CE OI Δ</th><th>PE OI Δ</th><th style="border-left:1px solid var(--border2)">R1 STRIKE</th><th>R1 OI</th><th>R1 VOL</th><th>R1 OI CHG%</th><th style="border-left:1px solid var(--border2)">S1 STRIKE</th><th>S1 OI</th><th>S1 VOL</th><th>S1 OI CHG%</th><th style="border-left:1px solid var(--border2)">BIAS</th> </thead>
+      <tbody id="oiHistBody">
+        <tr><td colspan="19" style="color:var(--muted2);padding:20px;text-align:center">Load data to start tracking OI history…</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+</div><!-- .page -->
+
+<!-- STATUS BAR -->
+<div class="status-bar">
+  <div class="sdot ok" id="sdot"></div>
+  <span id="statusMsg">Demo mode — load data to begin</span>
+  <span style="margin-left:auto;color:var(--muted)">NSE NIFTY 50 · OI INTELLIGENCE · <span id="stTime"></span></span>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
